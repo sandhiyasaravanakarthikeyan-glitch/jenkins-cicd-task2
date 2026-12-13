@@ -46,10 +46,31 @@ pipeline {
             }
         }
 
+        stage('Test') {
+            steps {
+                echo 'Testing Deployed Application'
+
+                bat '''
+                    curl --fail --silent http://localhost:8082 > response.html
+                    if errorlevel 1 exit /b 1
+
+                    findstr /C:"Welcome to Jenkins CI/CD Pipeline!" response.html
+                    if errorlevel 1 exit /b 1
+                '''
+
+                echo 'Application Test Passed Successfully!'
+            }
+        }
+
         stage('Verify') {
             steps {
                 echo 'Checking Running Docker Container'
+
                 bat '"%DOCKER%" ps'
+
+                echo 'Checking Application Response'
+
+                bat 'curl --fail http://localhost:8082'
             }
         }
     }
@@ -57,6 +78,7 @@ pipeline {
     post {
         success {
             echo 'CI/CD Pipeline Completed Successfully!'
+            echo 'All Stages Passed!'
         }
 
         failure {
